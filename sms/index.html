@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Relais SMS</title>
+<style>
+:root{color-scheme:light dark;--fond:#f4f6f8;--carte:#fff;--texte:#1b2733;--doux:#5b6b7a;--trait:#d9e0e6;--action:#1f6f54;--sur:#fff}
+@media (prefers-color-scheme:dark){:root{--fond:#12181e;--carte:#1b232b;--texte:#e8edf1;--doux:#9aa9b6;--trait:#32404c;--action:#6cc5a2;--sur:#0d1a15}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px 16px;background:var(--fond);color:var(--texte);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{width:100%;max-width:560px;background:var(--carte);border:1px solid var(--trait);border-radius:14px;padding:24px}
+h1{font-size:20px;margin:0 0 4px}
+p{margin:0 0 16px;color:var(--doux)}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:0 0 20px;padding:14px;border:1px solid var(--trait);border-radius:10px;max-height:45vh;overflow:auto}
+.actions{display:flex;flex-wrap:wrap;gap:10px}
+a,button{font:inherit;font-weight:600;padding:11px 16px;border-radius:10px;border:1px solid var(--trait);background:none;color:var(--texte);text-decoration:none;cursor:pointer}
+.principal{background:var(--action);border-color:var(--action);color:var(--sur)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1 id="titre">Relais SMS</h1>
+<p id="info">Cette page ouvre l'app Messages avec un texte prérempli. Elle s'utilise depuis un tableau de suivi et n'enregistre rien.</p>
+<pre id="message" hidden></pre>
+<div class="actions" id="actions" hidden>
+<a class="principal" id="ouvrir" href="#">Ouvrir Messages</a>
+<button type="button" id="copier">Copier le texte</button>
+</div>
+</main>
+<script>
+(function () {
+// Tout est lu après le # de l'adresse : le navigateur ne transmet jamais cette partie au serveur.
+function lire(cle) {
+var m = location.hash.slice(1).split("&").find(function (p) { return p.indexOf(cle + "=") === 0; });
+if (!m) return "";
+try { return decodeURIComponent(m.slice(cle.length + 1)); } catch (e) { return ""; }
+}
+function id(x) { return document.getElementById(x); }
+function lancer() {
+if (!location.hash) return;
+var tel = lire("tel").replace(/[^0-9+]/g, ""), texte = lire("texte"), appel = lire("action") === "appel";
+if (!/^\+?[0-9]{6,15}$/.test(tel)) {
+id("titre").textContent = "Numéro invalide";
+id("info").textContent = "Vérifie le numéro de téléphone du candidat dans le tableau.";
+return;
+}
+var sep = /android/i.test(navigator.userAgent) ? "?" : "&";
+var lien = appel ? "tel:" + tel : "sms:" + tel + (texte ? sep + "body=" + encodeURIComponent(texte) : "");
+id("titre").textContent = (appel ? "Appel au " : "SMS au ") + tel;
+id("info").textContent = appel ? "Si l'appel ne se lance pas, utilise le bouton." : "Si Messages ne s'ouvre pas tout seul, utilise le bouton. Rien ne part sans que tu appuies sur envoyer.";
+id("ouvrir").textContent = appel ? "Appeler" : "Ouvrir Messages";
+id("ouvrir").href = lien;
+id("message").textContent = texte;
+id("message").hidden = !texte;
+id("copier").hidden = !texte;
+id("actions").hidden = false;
+id("copier").onclick = function () {
+navigator.clipboard.writeText(texte).then(function () { id("copier").textContent = "Copié"; });
+};
+// Retire le numéro et le texte de l'historique de navigation.
+history.replaceState(null, "", location.pathname);
+setTimeout(function () { location.href = lien; }, 150);
+}
+window.addEventListener("hashchange", lancer);
+if (document.readyState === "complete") lancer(); else window.addEventListener("load", lancer);
+})();
+</script>
+</body>
+</html>
